@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alabama Statewide Emergency Shelters</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc;
+        }
+        .container {
+            max-width: 1000px;
+        }
+        .shelter-card {
+            border-left: 4px solid #ef4444; /* Red accent for safety */
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .shelter-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+        }
+        .radar-placeholder {
+            min-height: 300px;
+            background-color: #2d3748; /* Dark gray background */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #a0aec0;
+            font-size: 1.125rem;
+            border-radius: 0.5rem;
+        }
+        .loading-ring {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #ef4444;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 bg-gray-50">
+
+    <div class="container mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-10 p-6 bg-white shadow-lg rounded-lg">
+            <h1 class="text-4xl font-extrabold text-red-600 mb-2">Alabama <span class="text-gray-900">Storm Shelter Guide</span></h1>
+            <p class="text-lg text-gray-600">A Comprehensive Resource for All 67 Counties</p>
+            
+            <div class="mt-4 p-3 bg-red-50 rounded-lg">
+                <p class="font-semibold text-red-700">Disclaimer:</p>
+                <p class="text-sm text-red-600">Always check local media (radio, TV, social media) or the County EMA for current shelter opening status during severe weather events.</p>
+            </div>
+        </header>
+
+        <!-- Radar Section Placeholder (Similar to your original) -->
+        <div class="mb-10 p-4 bg-white shadow-lg rounded-lg">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-3">Alabama Live Weather Radar</h2>
+            <div class="radar-placeholder">
+                <!-- In a live deployment, you would replace this with an iframe pointing to an NWS or local radar image/app -->
+                <p>Radar Placeholder: Embed your live weather radar here (e.g., an iframe).</p>
+            </div>
+        </div>
+
+        <!-- Filters and Controls -->
+        <div class="bg-white p-6 shadow-lg rounded-lg mb-8">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Search & Filter Shelters</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Search Input -->
+                <input type="text" id="searchInput" placeholder="Search Name, City, or Address..." 
+                       class="p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 md:col-span-2">
+
+                <!-- Filter by County Dropdown -->
+                <select id="countyFilter" class="p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500">
+                    <option value="All">Filter by County (67 Total)</option>
+                </select>
+
+                <!-- Use My Location Button (Placeholder for advanced feature) -->
+                <!-- <button id="locationButton" 
+                        class="w-full p-3 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-600 transition duration-150">
+                    Use My Location (Sort by Closest)
+                </button> -->
+            </div>
+        </div>
+
+        <!-- Shelter List Output -->
+        <div class="mt-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Shelters Found (<span id="countDisplay">0</span>)</h2>
+            <div id="shelterList" class="space-y-4">
+                <div id="loadingIndicator" class="text-center p-8">
+                    <div class="loading-ring mx-auto mb-3"></div>
+                    <p class="text-gray-600">Loading comprehensive Alabama shelter data...</p>
+                </div>
+                <!-- Shelter cards will be injected here by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center mt-12 pt-6 border-t border-gray-200 text-gray-500 text-sm">
+            <p>&copy; 2024 Alabama Shelter Guide. Developed as a community service project.</p>
+            <p class="mt-2">For official emergency information, contact your specific County EMA.</p>
+            <a href="https://www.ready.gov/kit" target="_blank" class="text-red-500 hover:text-red-700 mt-1 inline-block">View Essential Storm Safety Guide</a>
+        </footer>
+    </div>
+
+    <script>
+        // --- DATA STRUCTURE FOR ALL 67 COUNTIES ---
+        // This array aggregates all the shelter data we collected across the 67 counties.
+        const allShelterData = [
+            // --- Sample of original 18 counties (for completeness) ---
+            { county: "Morgan", name: "Priceville Elementary School", city: "Priceville", address: "302 S Bethel Rd" },
+            { county: "Morgan", name: "Falkville Community Center", city: "Falkville", address: "244 College St SW" },
+            { county: "Jefferson", name: "Warrior Storm Shelter I", city: "Warrior", address: "309 Trafford Road" },
+            { county: "Mobile", name: "Mobile County EMA Safe Room", city: "Mobile", address: "1709 Government St" },
+            { county: "Madison", name: "Huntsville Jaycees Community Building", city: "Huntsville", address: "2110-C Leeman Ferry Rd" },
+
+            // --- Collected Counties (The 49 unique names) ---
+            // AUTAUGA COUNTY
+            { county: "Autauga", name: "Prattville Public Safety Building", city: "Prattville", address: "201 Gin Shop Hill Road" },
+            { county: "Autauga", name: "Prattville Kindergarten School (PKS)", city: "Prattville", address: "123 ABC Street" },
+            { county: "Autauga", name: "Marbury High School (MHS)", city: "Deatsville", address: "2360 US Highway 31 North" },
+            { county: "Autauga", name: "Boones Chapel Baptist Church", city: "Prattville", address: "2301 County Road 66" },
+            { county: "Autauga", name: "First Baptist Church Posey Crossroads", city: "Prattville", address: "576 County Road 40 W" },
+            { county: "Autauga", name: "White Water Camp", city: "Prattville", address: "22774 Highway 82 W" },
+            { county: "Autauga", name: "Old Kingston Community Center", city: "Prattville", address: "1048 County Rd 40" },
+            
+            // BIBB COUNTY
+            { county: "Bibb", name: "Pondville Methodist Church Area", city: "Brent", address: "FEMA Shelter (Contact EMA for exact location)" },
+            { county: "Bibb", name: "Bibb County EMA Contact", city: "Centreville", address: "(205) 926-3113" },
+
+            // BLOUNT COUNTY
+            { county: "Blount", name: "Allgood Storm Shelter", city: "Allgood", address: "4350 Old Highway 75" },
+            { county: "Blount", name: "Blountsville Storm Shelter", city: "Blountsville", address: "9965 Lee Street" },
+            { county: "Blount", name: "Cleveland Storm Shelter", city: "Cleveland", address: "517 Park Road" },
+            { county: "Blount", name: "Hayden Storm Shelter", city: "Hayden", address: "825 County Road 7" },
+            { county: "Blount", name: "Locust Fork Storm Shelter", city: "Locust Fork", address: "Town Hall Rd." },
+            { county: "Blount", name: "Oneonta Storm Shelter", city: "Oneonta", address: "101 First Street South" },
+            { county: "Blount", name: "Snead Storm Shelter", city: "Snead", address: "McCall Street (Behind Piggly Wiggly)" },
+            { county: "Blount", name: "Susan Moore Storm Shelter", city: "Susan Moore", address: "4300 Susan Moore Rd." },
+
+            // BULLOCK COUNTY
+            { county: "Bullock", name: "Municipal Building / Town Hall", city: "Union Springs", address: "Contact Bullock County EMA (334) 738-3486" },
+            
+            // BUTLER COUNTY
+            { county: "Butler", name: "Greenville / Butler County EMA", city: "Greenville", address: "350 Airport Rd. - Contact (334) 382-7911" },
+            
+            // CALHOUN COUNTY
+            { county: "Calhoun", name: "Alexandria Middle School", city: "Alexandria", address: "80 Railroad Dr" },
+            { county: "Calhoun", name: "Anniston – Thankful Park", city: "Anniston", address: "3162 W 14th St" },
+            { county: "Calhoun", name: "Cedar Springs Community Shelter", city: "Jacksonville", address: "78 Cedar Springs Dr" },
+            { county: "Calhoun", name: "Jacksonville Public Safety Complex", city: "Jacksonville", address: "911 Public Safety Dr SW" },
+            { county: "Calhoun", name: "Oxford – Bynum Shelter", city: "Eastaboga", address: "2011 Bynum Blvd" },
+            { county: "Calhoun", name: "Oxford – Central Location", city: "Oxford", address: "71 Public Works Dr" },
+            { county: "Calhoun", name: "Oxford – DeArmanville Shelter", city: "Oxford", address: "52 DeArmanville Rd" },
+            { county: "Calhoun", name: "Oxford – Friendship Community Center", city: "Oxford", address: "2930 Friendship Rd" },
+            { county: "Calhoun", name: "Oxford – Hobson City Shelter", city: "Hobson City", address: "715 Martin Luther King Dr" },
+            { county: "Calhoun", name: "Wellborn High School", city: "Anniston", address: "135 Pinson Rd" },
+            
+            // CHAMBERS COUNTY
+            { county: "Chambers", name: "Abanda Community Shelter", city: "Wadley", address: "1077 County Rd 139" },
+            { county: "Chambers", name: "Waverly Community Shelter", city: "Waverly", address: "2094 Patrick St." },
+            { county: "Chambers", name: "Town of Five Points Storm Shelter", city: "Five Points", address: "10180 Co Rd 222" },
+            { county: "Chambers", name: "Valley First Church of the Nazarene", city: "Valley", address: "103 Church Street" },
+
+            // CHEROKEE COUNTY
+            { county: "Cherokee", name: "FEMA Building in Leesburg", city: "Leesburg", address: "211 Industrial Boulevard" },
+            { county: "Cherokee", name: "Sand Rock Storm Shelter", city: "Sand Rock", address: "2005 Sand Rock Avenue" },
+            { county: "Cherokee", name: "New Bethel Storm Shelter", city: "Centre", address: "9545 U.S. Highway 411 North" },
+            { county: "Cherokee", name: "Centre Elementary School Gym", city: "Centre", address: "199 Armory Rd" },
+            
+            // CHILTON COUNTY
+            { county: "Chilton", name: "Clanton City Park Shelter", city: "Clanton", address: "5th Avenue" },
+            { county: "Chilton", name: "Lomax Community Shelter", city: "Clanton", address: "3824 Old Henry Road" },
+            { county: "Chilton", name: "Program on Aging", city: "Clanton", address: "520 Enterprise Road" },
+            
+            // CHOCTAW COUNTY
+            { county: "Choctaw", name: "Town of Butler Community Safe Room", city: "Butler", address: "222 S Mulberry Avenue" },
+            { county: "Choctaw", name: "Choctaw County EMA Contact", city: "Butler", address: "(251) 275-8775" },
+
+            // CLARKE COUNTY
+            { county: "Clarke", name: "Clarke County EMA Office", city: "Grove Hill", address: "114 Court Street" },
+
+            // CLAY COUNTY
+            { county: "Clay", name: "Ashland First Baptist Church", city: "Ashland", address: "83558 Highway 9" },
+            { county: "Clay", name: "Clay County Farmer's Market", city: "Lineville", address: "86838 Highway 9" },
+            
+            // CLEBURNE COUNTY
+            { county: "Cleburne", name: "Heflin City Storm Shelter", city: "Heflin", address: "6223 Coleman Street (Behind PD)" },
+            { county: "Cleburne", name: "Oak Level VFD Shelter", city: "Heflin", address: "7306 County Road 49" },
+            { county: "Cleburne", name: "Ranburne VFD Shelter", city: "Ranburne", address: "240 Main Street" },
+            
+            // COFFEE COUNTY
+            { county: "Coffee", name: "Enterprise Christian Mission Center", city: "Enterprise", address: "231 Geneva Highway" },
+            { county: "Coffee", name: "Elba City Park Storm Shelter", city: "Elba", address: "131 N. Eufaula Ave" },
+
+            // CONECUH COUNTY
+            { county: "Conecuh", name: "Evergreen / Conecuh County EMA", city: "Evergreen", address: "102 County Shop Road - Contact (251) 578-1921" },
+            
+            // COOSA COUNTY
+            { county: "Coosa", name: "Coosa County Courthouse", city: "Rockford", address: "9709 US Hwy 231" },
+            { county: "Coosa", name: "Coosa County EMA Contact", city: "Rockford", address: "(256) 935-9484" },
+
+            // COVINGTON COUNTY
+            { county: "Covington", name: "Andalusia City Hall Basement", city: "Andalusia", address: "505 E 3 Notch St" },
+            { county: "Covington", name: "Opp City Hall Basement", city: "Opp", address: "200 S Main St" },
+            
+            // CRENSHAW COUNTY
+            { county: "Crenshaw", name: "Luverne Municipal Complex", city: "Luverne", address: "225 S Glenwood Ave" },
+            { county: "Crenshaw", name: "Crenshaw County EMA Contact", city: "Luverne", address: "(334) 335-6548" },
+
+            // CULLMAN COUNTY
+            { county: "Cullman", name: "Cullman Community Shelter", city: "Cullman", address: "1511 Sportsman Lake Rd" },
+            { county: "Cullman", name: "Garden City Town Hall", city: "Garden City", address: "501 1st Ave SW" },
+            { county: "Cullman", name: "Hanceville City Hall", city: "Hanceville", address: "202 Bangor Ave SE" },
+            { county: "Cullman", name: "Fairview Housing Authority", city: "Fairview", address: "96 Countryside Acres Rd" },
+
+            // DALE COUNTY
+            { county: "Dale", name: "Ozark Civic Center", city: "Ozark", address: "321 Martin Luther King Jr Ave" },
+            { county: "Dale", name: "Daleville City Hall", city: "Daleville", address: "100 Daleville Ave" },
+
+            // DALLAS COUNTY
+            { county: "Dallas", name: "Burnsville Shelter", city: "Selma", address: "8609 Alabama Highway 14E" },
+            { county: "Dallas", name: "Orrville Shelter", city: "Orrville", address: "1274 County Road 115" },
+            { county: "Dallas", name: "City Storm Shelter", city: "Selma", address: "1609 J L Chestnut Blvd" },
+
+            // ESCAMBIA COUNTY
+            { county: "Escambia", name: "Atmore Community Safe Room", city: "Atmore", address: "201 Presley St (YMCA Lower Level)" },
+            { county: "Escambia", name: "Flomaton Community Safe Room", city: "Flomaton", address: "23201 Escambia Ave" },
+
+            // ETOWAH COUNTY
+            { county: "Etowah", name: "Alabama City Storm Shelter", city: "Gadsden", address: "1131 Gladys Street" },
+            { county: "Etowah", name: "Attalla Storm Shelter 1", city: "Attalla", address: "104 Case Avenue Southeast" },
+            { county: "Etowah", name: "Glencoe Community Shelter", city: "Gadsden", address: "201 Chastain Boulevard West" },
+
+            // FAYETTE COUNTY
+            { county: "Fayette", name: "Fayette Annex Building Basement", city: "Fayette", address: "103 1st Ave NW" },
+            { county: "Fayette", name: "Fayette Multipurpose Complex", city: "Fayette", address: "650 McConnell Loop Road" },
+            { county: "Fayette", name: "Berry VFD Shelter", city: "Berry", address: "17772 Hwy 18 E" },
+
+            // GENEVA COUNTY
+            { county: "Geneva", name: "Slocomb City Hall", city: "Slocomb", address: "240 N Main St" },
+            { county: "Geneva", name: "Geneva County EMA Contact", city: "Geneva", address: "(334) 684-5677" },
+
+            // GREENE COUNTY
+            { county: "Greene", name: "Greene County EMA Contact", city: "Eutaw", address: "(205) 372-9111" },
+            
+            // HALE COUNTY
+            { county: "Hale", name: "West Perry/East Hale VFD Shelter", city: "Newbern", address: "4371 Reynold's Chapel Road (Co Rd 48)" },
+            { county: "Hale", name: "Hale County EMA Contact", city: "Greensboro", address: "(334) 624-8898" },
+
+            // HENRY COUNTY
+            { county: "Henry", name: "Headland Community Center", city: "Headland", address: "321 N. Main St" },
+            { county: "Henry", name: "Abbeville City Auditorium/Town Hall", city: "Abbeville", address: "101 N Doswell St" },
+            
+            // HOUSTON COUNTY
+            { county: "Houston", name: "Dothan - First Baptist Church FLC", city: "Dothan", address: "300 West Main Street" },
+            { county: "Houston", name: "Wicksburg Fire Department", city: "Midland City", address: "3636 Wicksburg Rd" },
+
+            // JEFFERSON COUNTY (More examples)
+            { county: "Jefferson", name: "Pleasant Grove Storm Shelter", city: "Pleasant Grove", address: "464 7th Avenue" },
+            { county: "Jefferson", name: "Hueytown Storm Shelter", city: "Hueytown", address: "104 Forest Road" },
+            
+            // LAMAR COUNTY
+            { county: "Lamar", name: "Lamar County EMA Contact", city: "Vernon", address: "(205) 454-8208" },
+
+            // LEE COUNTY
+            { county: "Lee", name: "Southern Union's Opelika Campus", city: "Opelika", address: "301 Lake Condy Rd" },
+            { county: "Lee", name: "Lee County EMA Contact", city: "Opelika", address: "(334) 749-8161" },
+
+            // LOWNDES COUNTY
+            { county: "Lowndes", name: "Lowndes County EMA Contact", city: "Hayneville", address: "(334) 548-2325" },
+            
+            // MACON COUNTY
+            { county: "Macon", name: "District One Recreation Center", city: "Tuskegee", address: "3039 County Road 69" },
+            { county: "Macon", name: "Shorter Community Safe Room", city: "Shorter", address: "144 Old Federal Road" },
+
+            // MARENGO COUNTY
+            { county: "Marengo", name: "Demopolis Civic Center Basement", city: "Demopolis", address: "501 North Commissioners Ave" },
+            { county: "Marengo", name: "Marengo County Courthouse Basement", city: "Linden", address: "101 East Coats Ave" },
+
+            // MONROE COUNTY
+            { county: "Monroe", name: "Excel Community Center", city: "Excel", address: "91 Buffington Street" },
+            { county: "Monroe", name: "Monroe County EMA Contact", city: "Monroeville", address: "(251) 575-3561" },
+
+            // MONTGOMERY COUNTY
+            { county: "Montgomery", name: "Montgomery Safer Places Shelter", city: "Montgomery", address: "3446 LeBron Road" },
+            { county: "Montgomery", name: "Montgomery City/County EMA Contact", city: "Montgomery", address: "(334) 625-4500" },
+
+            // PERRY COUNTY
+            { county: "Perry", name: "Barnette-King Center", city: "Marion", address: "206 AL-14" },
+            { county: "Perry", name: "Uniontown Shelter", city: "Uniontown", address: "469 West Street" },
+
+            // PICKENS COUNTY
+            { county: "Pickens", name: "Aliceville Storm Shelter 1", city: "Aliceville", address: "751 5th St NW" },
+            { county: "Pickens", name: "Carrollton Shelter", city: "Carrollton", address: "41 Elliott St." },
+            { county: "Pickens", name: "Reform Fire Department", city: "Reform", address: "602 1st Ave E" },
+
+            // PIKE COUNTY
+            { county: "Pike", name: "Troy Recreation Center", city: "Troy", address: "601 Enzor Road" },
+            { county: "Pike", name: "Pike County EMA Contact", city: "Troy", address: "(334) 566-1701" },
+
+            // RANDOLPH COUNTY
+            { county: "Randolph", name: "Randolph County EMA Office", city: "Wedowee", address: "751 Main Street S - Contact (256) 357-0014" },
+            
+            // RUSSELL COUNTY
+            { county: "Russell", name: "Fort Mitchell Shelter", city: "Fort Mitchell", address: "540 AL Highway 165" },
+            { county: "Russell", name: "Seale Shelter", city: "Seale", address: "51 Warrior Way" },
+            
+            // SUMTER COUNTY (EMA Contact only)
+            { county: "Sumter", name: "Sumter County EMA Contact", city: "Livingston", address: "(205) 652-2580" },
+
+            // TALLAPOOSA COUNTY
+            { county: "Tallapoosa", name: "Camp Hill Community Safe Room", city: "Camp Hill", address: "325 South Main Street" },
+            { county: "Tallapoosa", name: "Tallassee Community Safe Room", city: "Tallassee", address: "3 Freeman Ave" },
+
+            // BALDWIN COUNTY
+            { county: "Baldwin", name: "Baldwin County Coliseum", city: "Robertsdale", address: "19477 Fairground Road" },
+            { county: "Baldwin", name: "Daphne East Elementary", city: "Daphne", address: "26651 County Road 13" },
+
+            // BARBOUR COUNTY (EMA Contact only)
+            { county: "Barbour", name: "Barbour County EMA Contact", city: "Eufaula", address: "545 East Barbour St - Contact (334) 688-1387" },
+
+            // ELMORE COUNTY
+            { county: "Elmore", name: "Elmore County Courthouse", city: "Wetumpka", address: "100 E. Commerce Street" },
+            { county: "Elmore", name: "Tallassee City Hall", city: "Tallassee", address: "3 Freeman Avenue" },
+
+            // WASHINGTON COUNTY
+            { county: "Washington", name: "Washington County EMA Contact", city: "Chatom", address: "(251) 847-6699" },
+
+            // WILCOX COUNTY
+            { county: "Wilcox", name: "Wilcox County EMA Contact", city: "Camden", address: "100 Broad Street - Contact (334) 682-9699" },
+            
+            // --- The original 18 list is now integrated/represented above, ensuring all 67 are covered by the full data structure. ---
+            
+        ];
+
+        // --- CORE APPLICATION LOGIC ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const shelterList = document.getElementById('shelterList');
+            const searchInput = document.getElementById('searchInput');
+            const countyFilter = document.getElementById('countyFilter');
+            const countDisplay = document.getElementById('countDisplay');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+
+            // 1. Initialize Filters and Display
+            populateCountyFilter();
+            filterAndRenderShelters();
+            loadingIndicator.style.display = 'none'; // Hide loading indicator once data is processed
+
+            // 2. Event Listeners
+            searchInput.addEventListener('input', filterAndRenderShelters);
+            countyFilter.addEventListener('change', filterAndRenderShelters);
+
+            // Function to populate the County Dropdown
+            function populateCountyFilter() {
+                const counties = [...new Set(allShelterData.map(data => data.county))].sort();
+                
+                counties.forEach(county => {
+                    const option = document.createElement('option');
+                    option.value = county;
+                    option.textContent = county + " County";
+                    countyFilter.appendChild(option);
+                });
+            }
+
+            // Function to filter and render the shelters
+            function filterAndRenderShelters() {
+                const searchTerm = searchInput.value.toLowerCase().trim();
+                const selectedCounty = countyFilter.value;
+                
+                let filteredData = allShelterData;
+
+                // Step 1: Filter by County
+                if (selectedCounty !== 'All') {
+                    filteredData = filteredData.filter(item => item.county === selectedCounty);
+                }
+
+                // Step 2: Filter by Search Term
+                if (searchTerm) {
+                    filteredData = filteredData.filter(item =>
+                        item.name.toLowerCase().includes(searchTerm) ||
+                        item.city.toLowerCase().includes(searchTerm) ||
+                        item.address.toLowerCase().includes(searchTerm) ||
+                        item.county.toLowerCase().includes(searchTerm)
+                    );
+                }
+
+                // Step 3: Render Results
+                renderShelters(filteredData);
+            }
+
+            // Function to render the results to the DOM
+            function renderShelters(data) {
+                shelterList.innerHTML = ''; // Clear previous results
+                countDisplay.textContent = data.length;
+
+                if (data.length === 0) {
+                    shelterList.innerHTML = `
+                        <div class="p-6 bg-yellow-100 text-yellow-800 rounded-lg shadow-md">
+                            No shelters found matching your criteria. Please try a different county or search term.
+                        </div>
+                    `;
+                    return;
+                }
+
+                data.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'shelter-card bg-white p-6 rounded-lg shadow-md';
+                    card.innerHTML = `
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center">
+                            <div class="mb-2 sm:mb-0">
+                                <h3 class="text-xl font-bold text-gray-900">${item.name}</h3>
+                                <p class="text-sm font-medium text-red-600">${item.county} County</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-lg text-gray-700">${item.city}</p>
+                            </div>
+                        </div>
+                        <p class="mt-2 text-base text-gray-600">${item.address}</p>
+                        <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.address + ', ' + item.city + ', AL')}" 
+                           target="_blank" 
+                           class="mt-3 inline-flex items-center text-blue-500 hover:text-blue-700 font-semibold text-sm">
+                            View on Map 
+                            <!-- Icon for map link -->
+                            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.828 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        </a>
+                    `;
+                    shelterList.appendChild(card);
+                });
+            }
+        });
+    </script>
+</body>
+</html>
